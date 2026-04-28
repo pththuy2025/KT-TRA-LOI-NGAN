@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CÂU TRẢ LỜI NGẮN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        body { 
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+        .btn-option {
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .btn-option:hover {
+            transform: translateY(-2px);
+            background: rgba(59, 130, 246, 0.2);
+            border-color: #3b82f6;
+        }
+        .correct-ans { background: rgba(34, 197, 94, 0.2) !important; border-color: #22c55e !important; }
+        .wrong-ans { background: rgba(239, 68, 68, 0.2) !important; border-color: #ef4444 !important; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/90 p-4 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-8 text-center animate-fade">
+            <div class="text-6xl mb-4 text-blue-400"><i class="fas fa-globe-asia"></i></div>
+            <h1 class="text-3xl font-black text-white mb-2 uppercase tracking-wide">Thử Thách Địa Lý 12</h1>
+            <p class="text-slate-400 mb-6 font-semibold">10 câu hỏi ngẫu nhiên • 35 phút<br><span class="text-yellow-400 text-sm">Luật: Mỗi câu đúng +1 điểm | Điểm tối đa: 10</span></p>
+            
+            <input type="text" id="input-name" placeholder="Họ và Tên học sinh" class="w-full p-4 text-lg bg-slate-800 text-white rounded-xl border border-slate-600 focus:border-blue-500 outline-none mb-4 text-center font-bold">
+            <input type="text" id="input-class" placeholder="Lớp (VD: 12A1)" class="w-full p-4 text-lg bg-slate-800 text-white rounded-xl border border-slate-600 focus:border-blue-500 outline-none mb-8 text-center font-bold">
+            
+            <button onclick="startGame()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl text-xl shadow-lg transition-all transform hover:scale-105 active:scale-95">
+                BẮT ĐẦU <i class="fas fa-rocket ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="hidden w-full max-w-4xl flex flex-col mt-2">
+        <div class="flex flex-wrap justify-between items-center mb-6 gap-4 glass-panel p-4 rounded-2xl">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600/30 p-2 rounded-lg text-blue-400"><i class="fas fa-user"></i></div>
+                <div>
+                    <div id="display-info" class="font-bold text-white tracking-wide">Đang tải...</div>
+                    <div class="text-sm text-slate-400">Tiến độ: Câu <span id="current-q-num" class="text-white font-bold">1</span>/10</div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <div class="text-center">
+                    <div class="text-xs text-slate-400 uppercase tracking-wider mb-1">Điểm</div>
+                    <div id="score-display" class="text-2xl font-black text-yellow-400">0</div>
+                </div>
+                <div class="text-center bg-slate-800 px-4 py-2 rounded-xl border border-slate-700">
+                    <div class="text-xs text-slate-400 uppercase tracking-wider mb-1"><i class="fas fa-clock"></i> Thời gian</div>
+                    <div id="timer-display" class="text-xl font-mono font-bold text-white">35:00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full h-2 bg-slate-800 rounded-full mb-8 overflow-hidden">
+            <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-6 md:p-10 mb-6 relative animate-fade" id="question-container">
+            <h2 class="text-xl md:text-2xl font-bold text-white leading-relaxed mb-8" id="q-text">Đang tải câu hỏi...</h2>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                </div>
+        </div>
+
+        <div id="feedback-overlay" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-900/90 backdrop-blur-sm p-4">
+            <div id="feedback-box" class="bg-slate-800 border-2 rounded-2xl max-w-2xl w-full p-8 text-center shadow-2xl animate-fade">
+                <div id="feedback-icon" class="text-6xl mb-4"></div>
+                <h3 id="feedback-title" class="text-2xl font-black uppercase mb-4 text-white"></h3>
+                <div id="feedback-explain" class="text-slate-200 text-lg leading-relaxed mb-6 text-left bg-slate-700/50 p-6 rounded-xl border border-slate-600"></div>
+                <p class="text-sm text-slate-500 animate-pulse">Đang chuyển câu tiếp theo...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden w-full max-w-3xl flex flex-col items-center mt-10 animate-fade">
+        <div class="glass-panel rounded-3xl p-10 w-full text-center">
+            <i class="fas fa-medal text-7xl text-yellow-400 mb-6"></i>
+            <h1 class="text-4xl font-black text-white mb-2">HOÀN THÀNH BÀI THI</h1>
+            <p id="result-student-info" class="text-xl text-blue-300 mb-8 font-semibold"></p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                    <div class="text-sm text-slate-400 mb-1">Tổng điểm</div>
+                    <div id="final-score" class="text-3xl font-black text-yellow-400">0</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                    <div class="text-sm text-slate-400 mb-1">Số câu đúng</div>
+                    <div id="final-correct" class="text-3xl font-black text-green-400">0</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                    <div class="text-sm text-slate-400 mb-1">Số câu sai</div>
+                    <div id="final-wrong" class="text-3xl font-black text-red-400">0</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                    <div class="text-sm text-slate-400 mb-1">Đánh giá</div>
+                    <div id="final-rating" class="text-xl font-bold text-blue-400 mt-1">Khá</div>
+                </div>
+            </div>
+
+            <div class="flex gap-4 justify-center">
+                <button onclick="location.reload()" class="px-8 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold transition">Chơi Lại</button>
+                <button onclick="showReview()" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition"><i class="fas fa-search mr-2"></i>Xem Lại Bài</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="review-screen" class="hidden w-full max-w-4xl flex flex-col mt-4 pb-10">
+        <div class="flex justify-between items-center mb-6 glass-panel p-4 rounded-2xl">
+            <h2 class="text-2xl font-bold text-white"><i class="fas fa-clipboard-check text-blue-400 mr-2"></i>Chi Tiết Bài Làm</h2>
+            <button onclick="hideReview()" class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-white font-semibold transition">Đóng</button>
+        </div>
+        <div id="review-container" class="flex flex-col gap-6">
+            </div>
+    </div>
+
+    <script>
+        // Hàm render KaTeX chuyên dụng sau khi cập nhật nội dung
+        function applyKatex() {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: "$$", right: "$$", display: true},
+                        {left: "$", right: "$", display: false}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // CẤU TRÚC DỮ LIỆU ĐÃ ĐƯỢC CHUẨN HÓA VÀ LỒNG LATEX
+        const questionBank = [
+            {
+                q: "Dân số nước ta năm 2015 là 91713,3 nghìn người, đến năm 2023 là 100309,2 nghìn người. Hãy cho biết, dân số nước ta năm 2023 so với năm 2015 tăng bao nhiêu lần (làm tròn kết quả đến một số thập phân).",
+                opts: ["0,9 lần", "1,1 lần", "1,5 lần", "8,6 lần"],
+                ans: 1,
+                exp: "Tỉ lệ tăng = $\\frac{100309,2}{91713,3} \\approx 1,1$ (lần)."
+            },
+            {
+                q: "Dân số nước ta năm 2015 là 91713,3 nghìn người, đến năm 2023 là 100309,2 nghìn người. Hãy cho biết, dân số nước ta năm 2023 so với năm 2015 tăng bao nhiêu nghìn người (làm tròn kết quả đến hàng đơn vị).",
+                opts: ["8.595 nghìn người", "8.596 nghìn người", "1.094 nghìn người", "9.596 nghìn người"],
+                ans: 1,
+                exp: "Mức tăng = $100309,2 - 91713,3 = 8595,9 \\approx 8596$ (nghìn người)."
+            },
+            {
+                q: "Năm 2023, tổng giá trị GDP của nước ta theo giá hiện hành là 430 tỷ USD, dân số là 100309,2 nghìn người. Hãy cho biết năm 2023, GDP bình quân theo đầu người nước ta là bao nhiêu USD/người (làm tròn kết quả đến hàng đơn vị).",
+                opts: ["4.286 USD/người", "4.287 USD/người", "4.300 USD/người", "233 USD/người"],
+                ans: 1,
+                exp: "GDP bình quân = $\\frac{430 \\times 10^9}{100309200} \\approx 4286,7 \\approx 4287$ (USD/người)."
+            },
+            {
+                q: `Cho bảng số liệu: Dân số và sản lượng lúa của vùng Bắc Trung Bộ và vùng Đồng bằng sông Cửu Long năm 2023.
+                <table class="w-full border border-slate-600 text-center mt-4 mb-4 text-sm"><thead class="bg-slate-700"><tr><th class="border border-slate-600 p-2">Vùng</th><th class="border border-slate-600 p-2">Bắc Trung Bộ</th><th class="border border-slate-600 p-2">Đồng bằng sông Cửu Long</th></tr></thead><tbody><tr><td class="border border-slate-600 p-2">Dân số (nghìn người)</td><td class="border border-slate-600 p-2">11244,6</td><td class="border border-slate-600 p-2">15719,9</td></tr><tr><td class="border border-slate-600 p-2">Sản lượng lúa (nghìn tấn)</td><td class="border border-slate-600 p-2">3876,1</td><td class="border border-slate-600 p-2">21075,4</td></tr></tbody></table>
+                Căn cứ vào bảng số liệu trên, hãy cho biết bình quân sản lượng lúa theo đầu người của vùng Đồng bằng sông Cửu Long cao hơn bình quân sản lượng lúa theo đầu người của vùng Bắc Trung Bộ bao nhiêu kg/người (làm tròn kết quả đến hàng đơn vị).`,
+                opts: ["995 kg/người", "996 kg/người", "1.000 kg/người", "651 kg/người"],
+                ans: 1,
+                exp: "Bình quân ĐBSCL = $\\frac{21075,4 \\times 10^6}{15719,9 \\times 10^3} \\approx 1340,7$ (kg/người).<br>Bình quân BTB = $\\frac{3876,1 \\times 10^6}{11244,6 \\times 10^3} \\approx 344,7$ (kg/người).<br>Chênh lệch = $1340,7 - 344,7 = 996$ (kg/người)."
+            },
+            {
+                q: "Dân số nước ta năm 2015 là 91713,3 nghìn người, đến năm 2024 là 101343,8 nghìn người. Hãy cho biết tốc độ tăng trưởng dân số nước ta năm 2024 so với năm gốc 2015 là bao nhiêu % (làm tròn kết quả đến hàng đơn vị).",
+                opts: ["10%", "110%", "111%", "120%"],
+                ans: 2,
+                exp: "Tốc độ tăng trưởng = $\\frac{101343,8}{91713,3} \\times 100\\% \\approx 110,5\\% \\approx 111\\%$."
+            },
+            {
+                q: "Năm 2023, tổng giá trị GDP của nước ta theo giá hiện hành là 10319,1 nghìn tỉ đồng, trong đó tỉ trọng khu vực nông - lâm - thủy sản là 11,87%. Hãy cho biết giá trị sản xuất khu vực nông – lâm thủy sản nước ta là bao nhiêu nghìn tỉ đồng (làm tròn kết quả đến hàng đơn vị).",
+                opts: ["1.224 nghìn tỉ đồng", "1.225 nghìn tỉ đồng", "1.187 nghìn tỉ đồng", "8.694 nghìn tỉ đồng"],
+                ans: 1,
+                exp: "Giá trị sản xuất = $10319,1 \\times 11,87\\% \\approx 1224,8 \\approx 1225$ (nghìn tỉ đồng)."
+            },
+            {
+                q: `Cho bảng số liệu: Diện tích và sản lượng khoai lang của vùng Đồng bằng sông Hồng và Đông Nam Bộ năm 2023.
+                <table class="w-full border border-slate-600 text-center mt-4 mb-4 text-sm"><thead class="bg-slate-700"><tr><th class="border border-slate-600 p-2">Vùng</th><th class="border border-slate-600 p-2">Đồng bằng sông Hồng</th><th class="border border-slate-600 p-2">Đông Nam Bộ</th></tr></thead><tbody><tr><td class="border border-slate-600 p-2">Diện tích (ha)</td><td class="border border-slate-600 p-2">14275</td><td class="border border-slate-600 p-2">551</td></tr><tr><td class="border border-slate-600 p-2">Sản lượng (tấn)</td><td class="border border-slate-600 p-2">150381</td><td class="border border-slate-600 p-2">6015</td></tr></tbody></table>
+                Căn cứ vào bảng số liệu trên, hãy cho biết năm 2023, năng suất khoai lang của vùng Đông Nam Bộ cao hơn năng suất khoai lang của vùng Đồng bằng sông Hồng bao nhiêu tạ/ha (làm tròn kết quả đến một số thập phân).`,
+                opts: ["3,8 tạ/ha", "4,0 tạ/ha", "10,9 tạ/ha", "38,2 tạ/ha"],
+                ans: 0,
+                exp: "Năng suất ĐNB = $\\frac{6015 \\times 10}{551} \\approx 109,16$ (tạ/ha).<br>Năng suất ĐBSH = $\\frac{150381 \\times 10}{14275} \\approx 105,34$ (tạ/ha).<br>Chênh lệch = $109,16 - 105,34 = 3,82 \\approx 3,8$ (tạ/ha)."
+            },
+            {
+                q: `Cho bảng số liệu: Diện tích, dân số của vùng Bắc Trung Bộ và Đồng bằng sông Hồng, năm 2024.
+                <table class="w-full border border-slate-600 text-center mt-4 mb-4 text-sm"><thead class="bg-slate-700"><tr><th class="border border-slate-600 p-2">Vùng</th><th class="border border-slate-600 p-2">Bắc Trung Bộ</th><th class="border border-slate-600 p-2">Đồng bằng sông Hồng</th></tr></thead><tbody><tr><td class="border border-slate-600 p-2">Dân số (nghìn người)</td><td class="border border-slate-600 p-2">11328,9</td><td class="border border-slate-600 p-2">24753,3</td></tr><tr><td class="border border-slate-600 p-2">Diện tích (km²)</td><td class="border border-slate-600 p-2">51242,8</td><td class="border border-slate-600 p-2">23938,6</td></tr></tbody></table>
+                Căn cứ vào bảng số liệu trên, hãy cho biết năm 2024, mật độ dân số của vùng Đồng bằng sông Hồng lớn hơn mật độ dân số vùng Bắc Trung Bộ bao nhiêu người/km² (làm tròn kết quả đến hàng đơn vị).`,
+                opts: ["812 người/km²", "813 người/km²", "1.255 người/km²", "713 người/km²"],
+                ans: 1,
+                exp: "Mật độ ĐBSH = $\\frac{24753,3 \\times 10^3}{23938,6} \\approx 1034$ (người/km²).<br>Mật độ BTB = $\\frac{11328,9 \\times 10^3}{51242,8} \\approx 221$ (người/km²).<br>Chênh lệch = $1034 - 221 = 813$ (người/km²)."
+            },
+            {
+                q: "Biết diện tích tự nhiên của Việt Nam là 331.212 km², số dân năm 2022 là 99,47 triệu người. Vậy mật độ dân số nước ta năm 2022 là bao nhiêu người/km²? (làm tròn kết quả đến hàng đơn vị).",
+                opts: ["299 người/km²", "300 người/km²", "301 người/km²", "333 người/km²"],
+                ans: 1,
+                exp: "Mật độ dân số = $\\frac{99470000}{331212} \\approx 300,3 \\approx 300$ (người/km²)."
+            },
+            {
+                q: "Năm 2021, nước ta có trị giá xuất khẩu là 336,1 tỉ USD và trị giá nhập khẩu là 332,8 tỉ USD. Tính cán cân xuất nhập khẩu của nước ta?",
+                opts: ["-3,3 tỉ USD", "3,3 tỉ USD", "668,9 tỉ USD", "0,3 tỉ USD"],
+                ans: 1,
+                exp: "Cán cân xuất nhập khẩu = Xuất khẩu - Nhập khẩu = $336,1 - 332,8 = 3,3$ (tỉ USD)."
+            }
+        ];
+
+        // LOGIC GAME
+        const TOTAL_QUESTIONS_PER_SESSION = 10;
+        const TIME_LIMIT_SECONDS = 2100; // 35 phút
+        const POINTS_CORRECT = 1.0;  // Mỗi câu 1 điểm
+
+        let studentData = { name: "", class: "" };
+        let sessionQuestions = [];
+        let currentIdx = 0;
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let timeLeft = TIME_LIMIT_SECONDS;
+        let timerInterval;
+        let userHistory = []; 
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            const n = document.getElementById('input-name').value.trim();
+            const c = document.getElementById('input-class').value.trim();
+            if(!n || !c) {
+                alert("Vui lòng nhập đầy đủ Họ Tên và Lớp để bắt đầu!");
+                return;
+            }
+            studentData.name = n;
+            studentData.class = c;
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('display-info').innerText = `${n} - ${c}`;
+            
+            initSession();
+        }
+
+        function initSession() {
+            let shuffledBank = shuffle([...questionBank]);
+            sessionQuestions = shuffledBank.slice(0, TOTAL_QUESTIONS_PER_SESSION);
+            
+            sessionQuestions.forEach(q => {
+                let optionsWithIndex = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.ans }));
+                shuffle(optionsWithIndex);
+                q.shuffledOpts = optionsWithIndex;
+            });
+
+            startTimer();
+            renderQuestion();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer-display').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                
+                if (timeLeft <= 60) {
+                    document.getElementById('timer-display').classList.add('text-red-400', 'animate-pulse');
+                }
+                
+                if(timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishGame();
+                }
+            }, 1000);
+        }
+
+        function renderQuestion() {
+            const q = sessionQuestions[currentIdx];
+            document.getElementById('current-q-num').innerText = currentIdx + 1;
+            document.getElementById('progress-bar').style.width = `${((currentIdx) / TOTAL_QUESTIONS_PER_SESSION) * 100}%`;
+            
+            const container = document.getElementById('question-container');
+            container.classList.remove('animate-fade');
+            void container.offsetWidth; 
+            container.classList.add('animate-fade');
+
+            document.getElementById('q-text').innerHTML = `Câu ${currentIdx + 1}: ${q.q}`;
+            
+            const optsContainer = document.getElementById('options-container');
+            optsContainer.innerHTML = '';
+            
+            const labels = ['A', 'B', 'C', 'D'];
+            q.shuffledOpts.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option w-full bg-slate-800 p-6 rounded-2xl text-left flex items-start gap-4";
+                btn.innerHTML = `
+                    <div class="shrink-0 w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center font-black text-slate-300 border border-slate-600">${labels[index]}</div>
+                    <div class="text-slate-200 text-lg leading-relaxed pt-1">${opt.text}</div>
+                `;
+                btn.onclick = () => handleAnswer(opt.isCorrect, btn, q, opt.text);
+                optsContainer.appendChild(btn);
+            });
+            
+            applyKatex(); // Render công thức Toán ngay sau khi nạp câu hỏi
+        }
+
+        function handleAnswer(isCorrect, btnElement, questionObj, userChoiceText) {
+            const buttons = document.querySelectorAll('.btn-option');
+            buttons.forEach(b => b.onclick = null);
+
+            userHistory.push({
+                qData: questionObj,
+                userChoice: userChoiceText,
+                isCorrect: isCorrect
+            });
+
+            if (isCorrect) {
+                btnElement.classList.add('correct-ans');
+                score += POINTS_CORRECT;
+                correctCount++;
+                showFeedback(true, questionObj.exp);
+            } else {
+                btnElement.classList.add('wrong-ans');
+                wrongCount++;
+                showFeedback(false, questionObj.exp);
+            }
+            
+            document.getElementById('score-display').innerText = score;
+
+            setTimeout(() => {
+                document.getElementById('feedback-overlay').classList.add('hidden');
+                if (currentIdx < TOTAL_QUESTIONS_PER_SESSION - 1) {
+                    currentIdx++;
+                    renderQuestion();
+                } else {
+                    finishGame();
+                }
+            }, 5000); // Tăng thời gian chờ lên 5 giây để học sinh kịp đọc giải thích
+        }
+
+        function showFeedback(isCorrect, expText) {
+            const overlay = document.getElementById('feedback-overlay');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            
+            if(isCorrect) {
+                icon.innerHTML = '<i class="fas fa-check-circle text-green-400"></i>';
+                title.innerText = "Chính Xác!";
+                title.className = "text-3xl font-black uppercase mb-4 text-green-400";
+            } else {
+                icon.innerHTML = '<i class="fas fa-times-circle text-red-400"></i>';
+                title.innerText = "Chưa Đúng!";
+                title.className = "text-3xl font-black uppercase mb-4 text-red-400";
+            }
+            
+            document.getElementById('feedback-explain').innerHTML = `<strong class="text-blue-300 uppercase text-sm tracking-wider block mb-2"><i class="fas fa-lightbulb text-yellow-400 mr-2"></i>Chi tiết cách tính:</strong> <div class="mt-2 text-xl font-bold tracking-wide">${expText}</div>`;
+            overlay.classList.remove('hidden');
+            
+            applyKatex(); // Render Toán học cho bảng giải thích
+        }
+
+        function finishGame() {
+            clearInterval(timerInterval);
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('result-student-info').innerText = `Học sinh: ${studentData.name} - Lớp: ${studentData.class}`;
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-correct').innerText = correctCount;
+            document.getElementById('final-wrong').innerText = wrongCount;
+            
+            let ratio = score / (TOTAL_QUESTIONS_PER_SESSION * POINTS_CORRECT);
+            let rating = "";
+            if(ratio >= 0.8) rating = "Xuất sắc 🌟";
+            else if (ratio >= 0.6) rating = "Giỏi 🎯";
+            else if (ratio >= 0.4) rating = "Khá 👍";
+            else rating = "Cần cố gắng 📚";
+            
+            document.getElementById('final-rating').innerText = rating;
+        }
+
+        function showReview() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('review-screen').classList.remove('hidden');
+            
+            const container = document.getElementById('review-container');
+            container.innerHTML = '';
+            
+            userHistory.forEach((item, index) => {
+                const correctText = item.qData.opts[item.qData.ans];
+                const bgStatus = item.isCorrect ? 'border-green-500/50 bg-green-900/10' : 'border-red-500/50 bg-red-900/10';
+                const iconStatus = item.isCorrect ? '<i class="fas fa-check text-green-400"></i>' : '<i class="fas fa-times text-red-400"></i>';
+                
+                const card = document.createElement('div');
+                card.className = `glass-panel p-6 rounded-2xl border-l-4 ${bgStatus}`;
+                card.innerHTML = `
+                    <div class="mb-4">
+                        <span class="font-bold text-slate-400">Câu ${index + 1}:</span> 
+                        <span class="text-white text-lg">${item.qData.q}</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                            <div class="text-xs text-slate-500 mb-1">Bạn đã chọn</div>
+                            <div class="${item.isCorrect ? 'text-green-400' : 'text-red-400'} font-semibold">${iconStatus} ${item.userChoice}</div>
+                        </div>
+                        <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                            <div class="text-xs text-slate-500 mb-1">Đáp án đúng</div>
+                            <div class="text-green-400 font-semibold"><i class="fas fa-check-circle"></i> ${correctText}</div>
+                        </div>
+                    </div>
+                    <div class="bg-blue-900/20 p-4 rounded-xl border border-blue-500/20">
+                        <span class="text-blue-400 font-bold text-sm uppercase"><i class="fas fa-lightbulb text-yellow-400 mr-1"></i> Giải thích chi tiết:</span>
+                        <p class="text-slate-200 mt-2 text-lg font-semibold">${item.qData.exp}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            applyKatex(); // Render Toán học cho bảng xem lại
+        }
+
+        function hideReview() {
+            document.getElementById('review-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
